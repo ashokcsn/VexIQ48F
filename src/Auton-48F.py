@@ -25,8 +25,8 @@ cata_motor_a = Motor(Ports.PORT5, GearSetting.RATIO_1_1, True)
 cata_motor_b = Motor(Ports.PORT6, GearSetting.RATIO_1_1, False)
 cata = MotorGroup(cata_motor_a, cata_motor_b)
 
-claw_motor_a = Motor(Ports.PORT3, GearSetting.RATIO_1_1, True)
-claw_motor_b = Motor(Ports.PORT4, GearSetting.RATIO_1_1, False)
+claw_motor_a = Motor(Ports.PORT3, GearSetting.RATIO_1_1, False)
+claw_motor_b = Motor(Ports.PORT4, GearSetting.RATIO_1_1, True)
 claw = MotorGroup(claw_motor_a, claw_motor_b)
 
 # ==============================================================================
@@ -36,13 +36,13 @@ claw = MotorGroup(claw_motor_a, claw_motor_b)
 AutonDurationSec = 60.0
 DriveForwardDistMM = 400.0
 TurnAngleDeg = 45.0
-MoveBeforePickmm = 100.0
-ClawAboveGroundDeg = 20.0
-ClawMotorMoveDeg = 140.0
+MoveBeforePickmm = 20.0
+ClawAboveGroundDeg = 70.0
+ClawMotorMoveDeg = 350.0
 
 # Configurable Cycle Timing
 CataThrowTimeSec = 1.0         # Seconds catapult spins forward to launch
-CataWindTime = 2.0             # Seconds catapult winds reverse to reload
+CataWindTime = 2.5             # Seconds catapult winds reverse to reload
 WaitBeforeClampSec = 0.2       # Settle wait after driving into bag before clamping
 WaitClampSettleSec = 0.5       # Grip settle wait before lifting
 WaitDropSettleSec = 0.2        # Drop settle wait before returning arm
@@ -67,7 +67,7 @@ def pickAndLoadBag():
     claw_grab.retract(CYLINDER1)
     wait(WaitDropSettleSec, SECONDS)
     
-    claw.set_velocity(30, PERCENT)
+    claw.set_velocity(50, PERCENT)
     claw.spin_for(FORWARD, (ClawMotorMoveDeg - ClawAboveGroundDeg), DEGREES, wait=True)
     claw.set_stopping(HOLD)
 
@@ -98,7 +98,7 @@ def autonomous():
     cata.set_velocity(100, PERCENT)
     cata.set_stopping(HOLD)
     
-    claw.set_max_torque(50, PERCENT)
+    claw.set_max_torque(100, PERCENT)
     claw.set_velocity(100, PERCENT)
     claw.set_stopping(HOLD)
     
@@ -106,7 +106,7 @@ def autonomous():
     
     # Homing
     claw_grab.retract(CYLINDER1)
-    claw.spin_for(REVERSE, 30, DEGREES, wait=True)
+    claw.spin_for(REVERSE, ClawAboveGroundDeg, DEGREES, wait=True)
     cata.spin(REVERSE)
     wait(CataWindTime, SECONDS)
     cata.stop()

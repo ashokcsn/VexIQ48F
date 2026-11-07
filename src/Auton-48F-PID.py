@@ -38,8 +38,8 @@ cata_motor_a = Motor(Ports.PORT5, True)
 cata_motor_b = Motor(Ports.PORT6, False)
 cata = MotorGroup(cata_motor_a, cata_motor_b)
 
-claw_motor_a = Motor(Ports.PORT3, True)
-claw_motor_b = Motor(Ports.PORT4, False)
+claw_motor_a = Motor(Ports.PORT3, False)
+claw_motor_b = Motor(Ports.PORT4, True)
 claw = MotorGroup(claw_motor_a, claw_motor_b)
 
 # ==============================================================================
@@ -56,14 +56,14 @@ DriveCalibration = 1.0     # Fine tune: (distance asked) / (distance measured). 
 AutonDurationSec = 60.0
 DriveDistIn = 24.0           # Inches driven back/forth between loading zone and goal
 TurnAngleDeg = 5.0           # Degrees turned left to aim the catapult
-MoveBeforePickIn = 1.0       # Inches nudged forward into the bag before clamping
+MoveBeforePickIn = 0.8       # Inches nudged forward into the bag before clamping (~20 mm)
 MoveBeforePickTimeoutSec = 0.4
-ClawAboveGroundDeg = 20.0
-ClawMotorMoveDeg = 140.0
+ClawAboveGroundDeg = 70.0
+ClawMotorMoveDeg = 350.0
 
 # Configurable Cycle Timing
 CataThrowTimeSec = 1.0         # Seconds catapult spins forward to launch
-CataWindTime = 2.0             # Seconds catapult winds reverse to reload
+CataWindTime = 2.5             # Seconds catapult winds reverse to reload
 WaitBeforeClampSec = 0.2       # Settle wait after driving into bag before clamping
 WaitClampSettleSec = 0.5       # Grip settle wait before lifting
 WaitDropSettleSec = 0.2        # Drop settle wait before returning arm
@@ -249,7 +249,7 @@ def pickAndLoadBag():
     drive_pid(-MoveBeforePickIn, MoveBeforePickTimeoutSec)
     wait(WaitDropSettleSec, SECONDS)
 
-    claw.set_velocity(30, PERCENT)
+    claw.set_velocity(50, PERCENT)
     claw.spin_for(FORWARD, (ClawMotorMoveDeg - ClawAboveGroundDeg), DEGREES, wait=True)
     claw.set_stopping(HOLD)
 
@@ -284,7 +284,7 @@ def autonomous():
     cata.set_velocity(100, PERCENT)
     cata.set_stopping(HOLD)
 
-    claw.set_max_torque(50, PERCENT)
+    claw.set_max_torque(100, PERCENT)
     claw.set_velocity(100, PERCENT)
     claw.set_stopping(HOLD)
 
@@ -292,7 +292,7 @@ def autonomous():
 
     # Homing
     claw_grab.retract(CYLINDER1)
-    claw.spin_for(REVERSE, 30, DEGREES, wait=True)
+    claw.spin_for(REVERSE, ClawAboveGroundDeg, DEGREES, wait=True)
     cata.spin(REVERSE)
     wait(CataWindTime, SECONDS)
     cata.stop()

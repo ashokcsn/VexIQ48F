@@ -216,7 +216,7 @@
             <td><strong>Claw Arm</strong></td>
             <td><code>Claw</code></td>
             <td>MotorGroup (2 Motors) &bull; Ports 3, 4</td>
-            <td>Lowers forward to the floor, lifts backward over catapult bucket. Motor A reversed.</td>
+            <td>Lowers forward to the floor, lifts backward over catapult bucket. Motor B reversed.</td>
           </tr>
           <tr>
             <td><strong>Pneumatics</strong></td>
@@ -265,13 +265,13 @@
             <td><strong><code>Button E-Up</code></strong></td>
             <td>Auto Grab &amp; Dump</td>
             <td>Macro</td>
-            <td>Automated sequence: lowers claw, drives 100mm, clamps bag, lifts 140&deg;, dumps into catapult, and returns arm.</td>
+            <td>Automated sequence: lowers claw (70&deg;), drives 20mm, clamps bag, lifts 350&deg;, dumps into catapult, and returns arm.</td>
           </tr>
           <tr>
             <td><strong><code>Button L-Up</code></strong></td>
             <td>Auto Throw &amp; Reload</td>
             <td>Macro</td>
-            <td>Spins catapult forward for <code>CataThrowTimeSec</code> (1.0s), rewinds for <code>CataWindTime</code> (2.0s), locks in hold.</td>
+            <td>Spins catapult forward for <code>CataThrowTimeSec</code> (0.5s / 1.0s), rewinds for <code>CataWindTime</code> (2.5s), locks in hold.</td>
           </tr>
           <tr>
             <td><strong><code>Button E-Down</code></strong></td>
@@ -325,9 +325,9 @@
 
       <h3>Autonomous Bag Cycle Workflow</h3>
       <ol>
-        <li><strong>Pick &amp; Load (<code>pickAndLoadBag</code>)</strong>: Lowers arm <code>ClawAboveGroundDeg</code>, drives forward <code>MoveBeforePickmm</code>, clamps, lifts <code>ClawMotorMoveDeg</code> over bucket, releases, returns arm.</li>
+        <li><strong>Pick &amp; Load (<code>pickAndLoadBag</code>)</strong>: Lowers arm <code>ClawAboveGroundDeg</code> (70&deg;), drives forward <code>MoveBeforePickmm</code> (20mm), clamps, lifts <code>ClawMotorMoveDeg</code> (350&deg;) over bucket, releases, returns arm.</li>
         <li><strong>Drive Forward</strong>: Drives forward <code>DriveForwardDistMM</code> mm toward the launch zone.</li>
-        <li><strong>Aim &amp; Throw</strong>: Turns to heading <code>TurnAngleDeg</code>, fires catapult for <code>CataThrowTimeSec</code>, rewinds for <code>CataWindTime</code>, holds tension.</li>
+        <li><strong>Aim &amp; Throw</strong>: Turns to heading <code>TurnAngleDeg</code>, fires catapult for <code>CataThrowTimeSec</code>, rewinds for <code>CataWindTime</code> (2.5s), holds tension.</li>
         <li><strong>Straighten &amp; Return</strong>: Turns back to heading <code>0&deg;</code>, reverses <code>DriveForwardDistMM</code> mm back into the loading zone wall, settles for <code>WaitAtLoadingZoneSec</code>, and repeats.</li>
       </ol>
     </div>
@@ -344,7 +344,7 @@
 
       <h3>PID Bag Cycle Workflow</h3>
       <ol>
-        <li><strong>Pick &amp; Load (<code>pickAndLoadBag</code>)</strong>: Lowers arm <code>ClawAboveGroundDeg</code>, PID-drives forward <code>MoveBeforePickIn</code> (timeout <code>MoveBeforePickTimeoutSec</code>), clamps, lifts <code>ClawMotorMoveDeg</code>, releases, PID-drives back <code>MoveBeforePickIn</code>, returns arm.</li>
+        <li><strong>Pick &amp; Load (<code>pickAndLoadBag</code>)</strong>: Lowers arm <code>ClawAboveGroundDeg</code> (70&deg;), PID-drives forward <code>MoveBeforePickIn</code> (0.8 in / ~20mm; timeout <code>MoveBeforePickTimeoutSec</code>), clamps, lifts <code>ClawMotorMoveDeg</code> (350&deg;), releases, PID-drives back <code>MoveBeforePickIn</code>, returns arm.</li>
         <li><strong>Reverse to Goal</strong>: <code>pidDrive</code> reverses <code>DriveDistIn</code> inches holding heading.</li>
         <li><strong>Aim &amp; Throw</strong>: <code>TargetRotation</code> &minus;= <code>TurnAngleDeg</code> (turn left), <code>pidTurn</code>, then <code>fireAndReloadCatapult</code>.</li>
         <li><strong>Straighten &amp; Return</strong>: <code>TargetRotation</code> += <code>TurnAngleDeg</code>, <code>pidTurn</code>, <code>pidDrive</code> forward <code>DriveDistIn</code>, wait <code>WaitAtLoadingZoneSec</code>, repeat until <code>AutonDurationSec</code>.</li>
@@ -368,7 +368,7 @@
         <tbody>
           <tr><td><code>DriveDistIn</code></td><td><code>24 in</code></td><td>Distance between loading zone and goal (replaces <code>DriveForwardDistMM</code>).</td></tr>
           <tr><td><code>TurnAngleDeg</code></td><td><code>5&deg;</code></td><td>Left turn to aim the catapult; robot turns back by the same amount.</td></tr>
-          <tr><td><code>MoveBeforePickIn</code></td><td><code>1 in</code></td><td>Nudge into the bag before clamping (replaces <code>MoveBeforePickmm</code>).</td></tr>
+          <tr><td><code>MoveBeforePickIn</code></td><td><code>0.8 in</code></td><td>Nudge into the bag before clamping (~20 mm, replaces <code>MoveBeforePickmm</code>).</td></tr>
           <tr><td><code>MoveBeforePickTimeoutSec</code></td><td><code>0.4 s</code></td><td>Max time for the nudge (it may push against the bag).</td></tr>
           <tr><td><code>WheelTravelMM</code></td><td><code>200 mm</code></td><td>Wheel travel per wheel turn.</td></tr>
           <tr><td><code>DriveGearRatio</code></td><td><code>2.5</code></td><td>Wheel turns per motor turn (2:5 gearing).</td></tr>
@@ -430,7 +430,7 @@
           </tr>
           <tr>
             <td><code>CataWindTime</code></td>
-            <td><code>2.0 s</code></td>
+            <td><code>2.5 s</code></td>
             <td>All</td>
             <td>Reverse motor spin time to rewind and tension the catapult.</td>
           </tr>
@@ -460,19 +460,19 @@
           </tr>
           <tr>
             <td><code>MoveBeforePickmm</code></td>
-            <td><code>20.0 mm (Drive) / 10.0&ndash;100 mm (Auton)</code></td>
+            <td><code>20.0 mm</code></td>
             <td>All</td>
             <td>Forward drive distance to approach bag during loading sequence.</td>
           </tr>
           <tr>
             <td><code>ClawAboveGroundDeg</code></td>
-            <td><code>20.0&deg;</code></td>
+            <td><code>70.0&deg;</code></td>
             <td>All</td>
             <td>Degrees to lower claw arm forward from resting height to reach the floor.</td>
           </tr>
           <tr>
             <td><code>ClawMotorMoveDeg</code></td>
-            <td><code>130.0&deg; (Drive) / 140.0&deg; (Auton)</code></td>
+            <td><code>350.0&deg;</code></td>
             <td>All</td>
             <td>Degrees to lift claw arm backward over catapult basket.</td>
           </tr>
