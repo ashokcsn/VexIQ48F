@@ -1,8 +1,8 @@
-"""Generate the PID versions of the 48F autonomous program.
+"""Generate the PID versions of the 478F autonomous program.
 
 Outputs (in ../src):
-  * Auton-48F-PID.iqblocks : VEXcode IQ Blocks project (2nd gen brain)
-  * Auton-48F-PID.iqpython : VEXcode IQ Python project wrapping Auton-48F-PID.py
+  * Auton-478F-PID.iqblocks : VEXcode IQ Blocks project (2nd gen brain)
+  * Auton-478F-PID.iqpython : VEXcode IQ Python project wrapping Auton-478F-PID.py
 
 Block types / field names were taken from the VEXcode IQ 4.x block registry
 (iq_sensing_position_of_motor, iq_motion_set_motor_position,
@@ -478,7 +478,7 @@ def motor_cfg(name, port, reversed_):
 
 
 def main():
-    base = json.load(open(os.path.join(SRC, "Auton-48F.iqblocks"), encoding="utf-8"))
+    base = json.load(open(os.path.join(SRC, "Auton-478F.iqblocks"), encoding="utf-8"))
     cfg = [d for d in base["robotConfig"] if d["deviceType"] != "Drivetrain"]
     cfg.insert(2, motor_cfg("LeftDrive", 1, False))
     cfg.insert(3, motor_cfg("RightDrive", 2, True))
@@ -487,10 +487,10 @@ def main():
     project["workspace"] = build_workspace()
     project["robotConfig"] = cfg
     project["slot"] = 5
-    with open(os.path.join(SRC, "Auton-48F-PID.iqblocks"), "w", encoding="utf-8", newline="") as f:
+    with open(os.path.join(SRC, "Auton-478F-PID.iqblocks"), "w", encoding="utf-8", newline="") as f:
         json.dump(project, f, separators=(",", ":"))
 
-    code = open(os.path.join(SRC, "Auton-48F-PID.py"), encoding="utf-8").read()
+    code = open(os.path.join(SRC, "Auton-478F-PID.py"), encoding="utf-8").read()
     py_project = {
         "mode": "Text",
         "hardwareTarget": "brain",
@@ -505,9 +505,9 @@ def main():
         "targetBrainGen": "Second",
         "v5SoundsEnabled": False,
     }
-    with open(os.path.join(SRC, "Auton-48F-PID.iqpython"), "w", encoding="utf-8", newline="") as f:
+    with open(os.path.join(SRC, "Auton-478F-PID.iqpython"), "w", encoding="utf-8", newline="") as f:
         json.dump(py_project, f, separators=(",", ":"))
-    print("wrote Auton-48F-PID.iqblocks and Auton-48F-PID.iqpython")
+    print("wrote Auton-478F-PID.iqblocks and Auton-478F-PID.iqpython")
 
 
 if __name__ == "__main__":

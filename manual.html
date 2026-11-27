@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VEX IQ Robot Operations Manual - Team 48F</title>
+  <title>VEX IQ Robot Operations Manual - Team 478F</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -176,7 +176,7 @@
         <p>Complete Reference Guide for Driver Control &amp; Autonomous Routines</p>
       </div>
       <div>
-        <span class="badge badge-primary">Team 48F</span>
+        <span class="badge badge-primary">Team 478F</span>
         <span class="badge badge-success">VEXcode IQ 2.0</span>
       </div>
     </header>
@@ -204,7 +204,7 @@
             <td><strong>Drive (PID programs only)</strong></td>
             <td><code>LeftDrive</code>, <code>RightDrive</code> + <code>BrainInertial</code></td>
             <td>2 Motors &bull; Port 1 (fwd), Port 2 (reversed) + brain built-in inertial</td>
-            <td>Used by <code>Auton-48F-PID</code> instead of the <code>Drivetrain</code> device so the program can read each wheel encoder and steer while driving. Same 200mm wheels / 2:5 gearing (<code>DriveGearRatio = 2.5</code> wheel turns per motor turn).</td>
+            <td>Used by <code>Auton-478F-PID</code> instead of the <code>Drivetrain</code> device so the program can read each wheel encoder and steer while driving. Same 200mm wheels / 2:5 gearing (<code>DriveGearRatio = 2.5</code> wheel turns per motor turn).</td>
           </tr>
           <tr>
             <td><strong>Catapult</strong></td>
@@ -216,13 +216,25 @@
             <td><strong>Claw Arm</strong></td>
             <td><code>Claw</code></td>
             <td>MotorGroup (2 Motors) &bull; Ports 3, 4</td>
-            <td>Lowers forward to the floor, lifts backward over catapult bucket. Motor B reversed.</td>
+            <td>Lowers forward to the floor, lifts backward over catapult bucket. Motor B reversed. Claw gearing is 1:3, so every load/lower move is <code>ClawMotorMoveDeg / 3</code> (500 / 3 &approx; 166.7&deg;) in both Driving Skills and Auton.</td>
           </tr>
           <tr>
-            <td><strong>Pneumatics</strong></td>
-            <td><code>Claw_Grab</code></td>
-            <td>Pneumatics &bull; Port 7</td>
-            <td>Controls <code>cylinder1</code> to clamp and release bags; compressor turns ON at start.</td>
+            <td><strong>Pneumatics (Claw)</strong></td>
+            <td><code>Claw_Grab</code> (Drive) / <code>RightClaw</code> &amp; <code>LeftClaw</code> (Auton)</td>
+            <td>Pneumatics &bull; Ports 7, 12 (<code>cylinder1</code>)</td>
+            <td>Controls <code>cylinder1</code> on Ports 7 &amp; 12 to clamp and release bags; compressors turn ON at start.</td>
+          </tr>
+          <tr>
+            <td><strong>Pneumatics (Catapult L3/L4)</strong></td>
+            <td><code>Pneumatic12</code> (Driving Skills only)</td>
+            <td>Pneumatics &bull; Port 12 (<code>cylinder2</code> / <code>CataPiston</code>)</td>
+            <td>Driving Skills only: adjusts catapult string length for L3 vs L4 throws (<code>retract</code> for throws 1&ndash;3 with 2.5s wind, <code>extend</code> for throws 4+ with 3.0s wind). Not used in Auton.</td>
+          </tr>
+          <tr>
+            <td><strong>TouchLED</strong></td>
+            <td><code>TouchLED</code> / <code>TouchLED8</code></td>
+            <td>TouchLED &bull; Port 8</td>
+            <td>Indicates catapult mode (Yellow = 2.5s wind, Blue = 3.0s L4 wind) and triggers auton start / skills L4 reset.</td>
           </tr>
         </tbody>
       </table>
@@ -265,13 +277,19 @@
             <td><strong><code>Button E-Up</code></strong></td>
             <td>Auto Grab &amp; Dump</td>
             <td>Macro</td>
-            <td>Automated sequence: lowers claw (70&deg;), drives 20mm, clamps bag, lifts 350&deg;, dumps into catapult, and returns arm.</td>
+            <td>Automated sequence: nudges claw 5&deg; fwd, clamps both Port 7 &amp; 12 <code>cylinder1</code>, waits <code>WaitClampSettleSec</code> (0.1s), lifts <code>ClawMotorMoveDeg / 3</code> (500/3 &approx; 166.7&deg;), releases, waits <code>WaitDropSettleSec</code> (0.1s), and returns arm at 30% velocity.</td>
           </tr>
           <tr>
             <td><strong><code>Button L-Up</code></strong></td>
             <td>Auto Throw &amp; Reload</td>
             <td>Macro</td>
-            <td>Spins catapult forward for <code>CataThrowTimeSec</code> (0.5s / 1.0s), rewinds for <code>CataWindTime</code> (2.5s), locks in hold.</td>
+            <td>Spins catapult forward for <code>CataThrowTimeSec</code> (0.5s), increments <code>CntrlL4</code> (after 3 throws, extends Port 12 <code>cylinder2</code>, sets TouchLED blue, and sets <code>CataWindTime</code> to 3.0s), then rewinds for <code>CataWindTime</code> (2.5s / 3.0s).</td>
+          </tr>
+          <tr>
+            <td><strong><code>TouchLED</code> (Port 8)</strong></td>
+            <td>Reset L4 Counter &amp; Throw</td>
+            <td>Macro</td>
+            <td>Resets <code>CntrlL4</code> to 0, fires catapult for <code>CataThrowTimeSec</code> (0.5s), retracts Port 12 <code>cylinder2</code>, sets TouchLED yellow, and rewinds for <code>CataWindTime = 2.5s</code>.</td>
           </tr>
           <tr>
             <td><strong><code>Button E-Down</code></strong></td>
@@ -315,27 +333,28 @@
 
     <!-- Autonomous Routines -->
     <div class="card" style="margin-bottom: 28px;">
-      <h2>Autonomous Routines (<code>src/Auton-48F-WithInertial.iqblocks</code>)</h2>
-      <p>Modular autonomous routine utilizing custom function blocks (<code>pickAndLoadBag</code> and <code>fireAndReloadCatapult</code>) and absolute gyro heading tracking.</p>
+      <h2>Autonomous Routine (<code>src/Auton-478F.iqblocks</code>)</h2>
+      <p>The autonomous routine first turns the robot toward the pyramid and fires the initial shot. It then drives to the loading zone, picks up the bean bags using the Pick and Load Bag custom block, and finally shoots the collected bags toward the pyramid. Drive control uses independent <code>Left</code> (Port 1, reversed) and <code>Right</code> (Port 2) motors with gyro-P steering (<code>Move</code> and <code>Pi</code> gain), and the sequence utilizes the custom blocks <code>Pick and Load Bag for Steps</code>, <code>fire</code>, and <code>ReloadCatapult</code>.
+      <p><em>Note: Updated on 2026-11-27 with latest autonomous logic from the merged file.</em></p></p>
 
       <div class="callout callout-success">
-        <strong>Why "WithInertial" is Recommended:</strong>
-        Uses <code>turn to heading (TurnAngleDeg)</code> and <code>turn to heading (0)</code>. This locks the robot to absolute field coordinates on every cycle, eliminating angle drift across the entire 60-second Skills match!
+        <strong>Synced with Driving Skills:</strong>
+        Uses the same core timing and claw variables as Driving Skills, all set at startup: <code>CataThrowTimeSec = 0.5s</code>, <code>CataWindTime = 2.5s</code>, <code>ClawMotorMoveDeg = 500</code> (claw moves use <code>ClawMotorMoveDeg / 3</code>), and <code>WaitClampSettleSec</code> / <code>WaitDropSettleSec = 0.1s</code>. L4 switching (<code>Pneumatic12</code> <code>cylinder2</code>, <code>CntrlL4</code>, and 3.0s wind) is Driving Skills only and is omitted from Auton. Note: Auton still uses its own catapult torque (50% in <code>Set Claw and Cata</code>, 75% in Pick and Load), not Driving Skills' 100%.
       </div>
 
       <h3>Autonomous Bag Cycle Workflow</h3>
       <ol>
-        <li><strong>Pick &amp; Load (<code>pickAndLoadBag</code>)</strong>: Lowers arm <code>ClawAboveGroundDeg</code> (70&deg;), drives forward <code>MoveBeforePickmm</code> (20mm), clamps, lifts <code>ClawMotorMoveDeg</code> (350&deg;) over bucket, releases, returns arm.</li>
-        <li><strong>Drive Forward</strong>: Drives forward <code>DriveForwardDistMM</code> mm toward the launch zone.</li>
-        <li><strong>Aim &amp; Throw</strong>: Turns to heading <code>TurnAngleDeg</code>, fires catapult for <code>CataThrowTimeSec</code>, rewinds for <code>CataWindTime</code> (2.5s), holds tension.</li>
-        <li><strong>Straighten &amp; Return</strong>: Turns back to heading <code>0&deg;</code>, reverses <code>DriveForwardDistMM</code> mm back into the loading zone wall, settles for <code>WaitAtLoadingZoneSec</code>, and repeats.</li>
+        <li><strong>Startup (<code>when started</code>)</strong>: Calibrates inertial, sets <code>ClawMotorMoveDeg = 500</code>, <code>CataWindTime = 2.5</code>, <code>CataThrowTimeSec = 0.5</code>, <code>WaitBeforeClampSec</code> / <code>WaitClampSettleSec</code> / <code>WaitDropSettleSec = 0.1</code>, retracts both claw <code>cylinder1</code>s (Port 7 &amp; 12), winds catapult for <code>CataWindTime</code> (2.5s), sets TouchLED8 red.</li>
+        <li><strong>Pick &amp; Load (<code>Pick and Load Bag for Steps</code>)</strong>: Extends both claw <code>cylinder1</code>s (Port 7 &amp; 12), waits <code>WaitClampSettleSec</code> (0.1s), lifts <code>ClawMotorMoveDeg / 3</code> (166.7&deg;), waits 0.5s, retracts both <code>cylinder1</code>s, waits <code>WaitDropSettleSec</code> (0.1s), lowers claw <code>ClawMotorMoveDeg / 3</code> at 30% velocity. (Auton has no 5&deg; nudge; the robot drives into the bag instead.)</li>
+        <li><strong>Fire (<code>fire</code>)</strong>: Spins catapult forward for <code>CataThrowTimeSec</code> (0.5s) and stops.</li>
+        <li><strong>Reload (<code>ReloadCatapult step 1</code> / <code>ReloadCatapult</code>)</strong>: Rewinds catapult 4.5 revs at 100% velocity; the rewind is limited by the Cata motor timeout, which <code>Set Claw and Cata</code> sets to <code>CataWindTime</code> (2.5s).</li>
       </ol>
     </div>
 
     <!-- PID Autonomous -->
     <div class="card" style="margin-bottom: 28px;">
-      <h2>PID Autonomous (<code>src/Auton-48F-PID.iqblocks</code> / <code>src/Auton-48F-PID.iqpython</code>)</h2>
-      <p>Same bag cycle as <code>Auton-48F.iqblocks</code>, but every drive and turn is closed-loop so the robot stops drifting. Two equivalent versions: Blocks (<code>Auton-48F-PID.iqblocks</code>, slot 5) and Python (<code>Auton-48F-PID.iqpython</code>, slot 6; source in <code>src/Auton-48F-PID.py</code>). Both files are generated by <code>tools/gen_auton_pid.py</code>.</p>
+      <h2>PID Autonomous (<code>src/Auton-478F-PID.iqblocks</code> / <code>src/Auton-478F-PID.iqpython</code>)</h2>
+      <p>Same bag cycle as <code>Auton-478F.iqblocks</code>, but every drive and turn is closed-loop so the robot stops drifting. Two equivalent versions: Blocks (<code>Auton-478F-PID.iqblocks</code>, slot 5) and Python (<code>Auton-478F-PID.iqpython</code>, slot 6; source in <code>src/Auton-478F-PID.py</code>). Both files are generated by <code>tools/gen_auton_pid.py</code>.</p>
 
       <div class="callout callout-success">
         <strong>How it works:</strong>
@@ -424,15 +443,21 @@
           </tr>
           <tr>
             <td><code>CataThrowTimeSec</code></td>
-            <td><code>0.5 s (Drive) / 1.0 s (Auton)</code></td>
+            <td><code>0.5 s</code></td>
             <td>All</td>
             <td>Forward motor spin time to launch.</td>
           </tr>
           <tr>
             <td><code>CataWindTime</code></td>
-            <td><code>2.5 s</code></td>
+            <td><code>2.5 s (L3) / 3.0 s (L4 in Drive)</code></td>
             <td>All</td>
-            <td>Reverse motor spin time to rewind and tension the catapult.</td>
+            <td>Reverse motor spin time to rewind and tension the catapult (stays 2.5s in Auton; switches to 3.0s after 3 throws in Driving Skills when <code>CntrlL4 &gt; 2</code>).</td>
+          </tr>
+          <tr>
+            <td><code>CntrlL4</code></td>
+            <td><code>0</code></td>
+            <td>Drive</td>
+            <td>Driving Skills shot counter; after 3 throws (<code>CntrlL4 &gt; 2</code>), extends Port 12 <code>cylinder2</code> and switches <code>CataWindTime</code> to 3.0s.</td>
           </tr>
           <tr>
             <td><code>WaitBeforeClampSec</code></td>
@@ -442,13 +467,13 @@
           </tr>
           <tr>
             <td><code>WaitClampSettleSec</code></td>
-            <td><code>0.2 s (Drive) / 0.5 s (Auton)</code></td>
+            <td><code>0.1 s</code></td>
             <td>All</td>
             <td>Delay allowing pneumatics to firmly grip bag before lifting.</td>
           </tr>
           <tr>
             <td><code>WaitDropSettleSec</code></td>
-            <td><code>0.2 s</code></td>
+            <td><code>0.1 s</code></td>
             <td>All</td>
             <td>Delay after releasing bag before returning claw arm forward.</td>
           </tr>
@@ -472,9 +497,9 @@
           </tr>
           <tr>
             <td><code>ClawMotorMoveDeg</code></td>
-            <td><code>350.0&deg;</code></td>
+            <td><code>500.0&deg;</code></td>
             <td>All</td>
-            <td>Degrees to lift claw arm backward over catapult basket.</td>
+            <td>Base claw motor variable; claw lifts and lowers by <code>ClawMotorMoveDeg / 3</code> (&approx;166.7&deg;).</td>
           </tr>
         </tbody>
       </table>
@@ -485,15 +510,15 @@
       <h2>Competition Match-Day Checklist</h2>
       <ul>
         <li><strong>Air Pressure</strong>: Ensure pneumatic tank is pressurized and compressor turns ON at startup.</li>
-        <li><strong>Autonomous Alignment</strong>: For <code>Auton-48F-WithInertial</code>, square the robot flush against the loading zone wall pointing straight ahead (0&deg;) before starting program calibration.</li>
-        <li><strong>PID Auton</strong>: For <code>Auton-48F-PID</code>, keep the robot completely still during the ~2&nbsp;s inertial calibration, and re-check <code>DriveCalibration</code> after any wheel or gear change.</li>
+        <li><strong>Autonomous Alignment</strong>: For <code>Auton-478F-WithInertial</code>, square the robot flush against the loading zone wall pointing straight ahead (0&deg;) before starting program calibration.</li>
+        <li><strong>PID Auton</strong>: For <code>Auton-478F-PID</code>, keep the robot completely still during the ~2&nbsp;s inertial calibration, and re-check <code>DriveCalibration</code> after any wheel or gear change.</li>
         <li><strong>Driving Skills Ready</strong>: Driving skills has zero calibration delay. Start driving the moment the buzzer sounds!</li>
         <li><strong>Catapult Tension</strong>: Ensure rubber bands are properly seated on the catapult arm. Use <code>Button L-Down</code> for manual tension check if needed.</li>
       </ul>
     </div>
 
     <footer>
-      <p>&copy; 2026 VEX IQ Team 48F &bull; Maintained and automatically synced with robot code repository.</p>
+      <p>&copy; 2026 VEX IQ Team 478F &bull; Maintained and automatically synced with robot code repository.</p>
     </footer>
   </div>
 

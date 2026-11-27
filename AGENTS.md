@@ -1,12 +1,12 @@
-# AI Agent Guidelines - VEX IQ Team 48F Repository
+# AI Agent Guidelines - VEX IQ Team 478F Repository
 
 ## Mandatory Documentation Synchronization Rule
 
 Whenever **any** of the robot programs in this repository are touched, modified, or created (including but not limited to):
 - `src/DrivingSkills.iqblocks`
-- `src/Auton-48F-WithInertial.iqblocks`
-- `src/Auton-48F.iqblocks`
-- `src/Auton-48F.py`
+- `src/Auton-478F-WithInertial.iqblocks`
+- `src/Auton-478F.iqblocks`
+- `src/Auton-478F.py`
 - Any future `.iqblocks` or `.py` files
 
 **You MUST immediately update `manual.html` to stay in sync with the code changes.**
